@@ -16,6 +16,8 @@ jobs:
         part: [0,1,2,3]
     steps:
       - uses: actions/checkout@v4
+      - name: install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: specs
         run: nproc; free -g; ffmpeg -version | head -1
       - name: render chunk
