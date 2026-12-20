@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Episode 3 v4: 1560 frames @30fps, 10 chunks of 156 frames.
-# Existing workflow matrix is 0..19; parts 10..19 skip. $2 ignored.
+# Episode 3 v4: 1560 frames @30fps, 20 chunks of 78 frames. $2 ignored.
 set -euo pipefail
-PART=$1; TOTAL_CHUNKS=10; TOTAL_FRAMES=1560
-case "${GITHUB_REF:-}" in refs/heads/output-*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
+PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=1560
+case "${GITHUB_REF:-}" in refs/heads/output*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
 mkdir -p out
-if [ "$PART" -ge 10 ]; then echo "part $PART unused, skipping"; echo skip > out/skip.txt; exit 0; fi
 PER=$(( TOTAL_FRAMES / TOTAL_CHUNKS ))
 A=$(( PART * PER )); B=$(( A + PER - 1 ))
 echo "chunk $PART frames $A-$B"
@@ -33,8 +31,8 @@ for p in output/part-*; do base64 -w 76 "$p" > "$p.b64"; rm "$p"; done
 cp out/sha256.txt output/sha256.txt
 git config user.name "render-bot"
 git config user.email "render-bot@users.noreply.github.com"
-git checkout --orphan "output-$PART"
+git checkout --orphan "output20-$PART"
 git rm -rf --cached . >/dev/null 2>&1 || true
 git add output
 git commit -m "chunk $PART output parts"
-if git push -f origin "output-$PART"; then echo "PUSHED output-$PART"; else echo "PUSH FAILED output-$PART (artifact fallback)"; fi
+if git push -f origin "output20-$PART"; then echo "PUSHED output20-$PART"; else echo "PUSH FAILED output20-$PART (artifact fallback)"; fi
