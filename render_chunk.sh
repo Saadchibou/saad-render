@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Episode 4: 1800 frames @30fps, 20 chunks of 90 frames. $2 ignored.
+# Episode 4 remake v2: 2520 frames @30fps (84s), 20 chunks of 126 frames. $2 ignored.
 set -euo pipefail
-PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=1800
+PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=2520
 case "${GITHUB_REF:-}" in refs/heads/output*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
 mkdir -p out
 PER=$(( TOTAL_FRAMES / TOTAL_CHUNKS ))
@@ -12,7 +12,6 @@ npm install --no-audit --no-fund playwright@1.66.0
 npx playwright install --with-deps chromium
 mkdir -p frames
 node render.mjs frames "$A-$B"
-# black-frame guard: every frame must be a real render (>50KB), retry once
 for f in $(seq $A $B); do
   p=$(printf "frames/f%04d.jpg" $f)
   if [ ! -s "$p" ] || [ "$(stat -c%s "$p")" -lt 50000 ]; then echo "retry black/missing $f"; rm -f "$p"; node render.mjs frames "$f"; fi
@@ -23,16 +22,3 @@ ffmpeg -v error -y -framerate 30 -start_number $A -i frames/f%04d.jpg -frames:v 
   "out/chunk-$PART.mp4"
 ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,nb_frames -of compact "out/chunk-$PART.mp4"
 sha256sum "out/chunk-$PART.mp4" > out/sha256.txt
-# Return chunk via a dedicated branch (split+base64) so it can be retrieved
-# through the contents API; artifact upload remains as backup.
-mkdir -p output
-split -b 500000 -d -a 3 "out/chunk-$PART.mp4" output/part-
-for p in output/part-*; do base64 -w 76 "$p" > "$p.b64"; rm "$p"; done
-cp out/sha256.txt output/sha256.txt
-git config user.name "render-bot"
-git config user.email "render-bot@users.noreply.github.com"
-git checkout --orphan "output4-$PART"
-git rm -rf --cached . >/dev/null 2>&1 || true
-git add output
-git commit -m "chunk $PART output parts"
-if git push -f origin "output4-$PART"; then echo "PUSHED output4-$PART"; else echo "PUSH FAILED output4-$PART (artifact fallback)"; fi
