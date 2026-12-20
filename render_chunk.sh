@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Episode 3 v4: 1560 frames @30fps, 20 chunks of 78 frames. $2 ignored.
+# Episode 4: 1800 frames @30fps, 20 chunks of 90 frames. $2 ignored.
 set -euo pipefail
-PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=1560
+PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=1800
 case "${GITHUB_REF:-}" in refs/heads/output*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
 mkdir -p out
 PER=$(( TOTAL_FRAMES / TOTAL_CHUNKS ))
@@ -31,8 +31,8 @@ for p in output/part-*; do base64 -w 76 "$p" > "$p.b64"; rm "$p"; done
 cp out/sha256.txt output/sha256.txt
 git config user.name "render-bot"
 git config user.email "render-bot@users.noreply.github.com"
-git checkout --orphan "output20-$PART"
+git checkout --orphan "output4-$PART"
 git rm -rf --cached . >/dev/null 2>&1 || true
 git add output
 git commit -m "chunk $PART output parts"
-if git push -f origin "output20-$PART"; then echo "PUSHED output20-$PART"; else echo "PUSH FAILED output20-$PART (artifact fallback)"; fi
+if git push -f origin "output4-$PART"; then echo "PUSHED output4-$PART"; else echo "PUSH FAILED output4-$PART (artifact fallback)"; fi

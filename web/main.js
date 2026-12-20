@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.js';
 import * as T from './toon.js';
 import * as P from './paint.js';
-import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt, CITY, PLAZA } from './story.js';
+import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt, CITY, PLAZA, STADIUM, MALL, TREES } from './story.js';
 
 const W = 1080, H = 1920; // v2 native res (was 900x1600 upscaled = pixelated)
 const canvas = document.getElementById('c');
@@ -119,36 +119,29 @@ const waterMat = new THREE.ShaderMaterial({
 
 // ground, plaza, street
 const sandMat = texM(P.sand(21), 46, 46);
-const ground = add(new THREE.CircleGeometry(420, 40), sandMat, 0, -0.03, -30, world, { cast: false }); ground.rotation.x = -Math.PI / 2;
+const ground = add(new THREE.CircleGeometry(460, 48), sandMat, 0, -0.03, 20, world, { cast: false }); ground.rotation.x = -Math.PI / 2;
 const plazaMat = texM(P.plazaStone(23), 1, 1);
-const plaza = add(new THREE.CircleGeometry(10.6, 40), plazaMat, PLAZA[0], 0.02, PLAZA[1], world, { cast: false }); plaza.rotation.x = -Math.PI / 2;
+const plaza = add(new THREE.CircleGeometry(19, 48), plazaMat, PLAZA[0], 0.02, PLAZA[1], world, { cast: false }); plaza.rotation.x = -Math.PI / 2;
 const streetMat = texM(P.cracked(22), 4, 20);
 const street = add(new THREE.PlaneGeometry(7.4, 30), streetMat, 0, 0.015, 24, world, { cast: false }); street.rotation.x = -Math.PI / 2;
 // side alleys to the arc
 for (const s of [-1, 1]) { const al = add(new THREE.PlaneGeometry(16, 3.4), streetMat, s * 8.5, 0.012, -6.5, world, { cast: false }); al.rotation.x = -Math.PI / 2; al.rotation.z = s * 0.5; }
 
-// v4 flat streets: one ground-level street per row, alleys between houses
-for (let k = 0; k < 10; k++) {
-  const rz = k < 7 ? -8 - k * 15 : -118 - (k - 7) * 15;
-  const st = add(new THREE.PlaneGeometry(110, 6.4), streetMat, 0, 0.02, rz + 8.6, world, { cast: false });
+// ep4: circular ring streets around the fountain (houses face the centre)
+for (const [ri, ro] of [[24.5, 30.5], [43.5, 49.5], [62.5, 68.5], [19, 20.2]]) {
+  const st = add(new THREE.RingGeometry(ri, ro, 72), streetMat, 0, 0.02, 0, world, { cast: false });
   st.rotation.x = -Math.PI / 2;
-  for (const dz of [5.6, 11.6]) {
-    const kerb = add(new THREE.PlaneGeometry(110, 0.3), texM(P.plazaStone(23), 1, 1), 0, 0.035, rz + dz, world, { cast: false });
-    kerb.rotation.x = -Math.PI / 2;
-  }
+  const kerb = add(new THREE.RingGeometry(ro, ro + 0.35, 72), texM(P.plazaStone(23), 1, 1), 0, 0.035, 0, world, { cast: false });
+  kerb.rotation.x = -Math.PI / 2;
 }
-// alley paths between every pair of new houses + a small tree/lamp in alternate alleys
-for (const h of CITY.houses) {
-  if (h.n < 33 || h.n >= 100) continue;
-  const path = add(new THREE.PlaneGeometry(2.2, 9.5), texM(P.plazaStone(23), 1, 3), h.x + 4.3, 0.03, h.z + 4.6, world, { cast: false });
-  path.rotation.x = -Math.PI / 2;
-  if (h.n % 2 === 0) {
-    add(new THREE.CylinderGeometry(0.09, 0.13, 1.5, 7), M.trunk, h.x + 4.3, 0.75, h.z + 1.2, world);
-    const blob = add(new THREE.SphereGeometry(0.85, 10, 8), toon({ color: '#4a8a3c' }), h.x + 4.3, 2.0, h.z + 1.2, world);
-    blob.scale.y = 1.15;
-  }
+for (const [ri, ro] of [[20.2, 24.5], [30.5, 43.5], [49.5, 62.5], [68.5, 84]]) {
+  const gnd = add(new THREE.RingGeometry(ri, ro, 72), texM(P.grass(6), 24, 24), 0, 0.012, 0, world, { cast: false });
+  gnd.rotation.x = -Math.PI / 2;
 }
-
+// radial paths fountain -> rings
+for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.24;
+  const path = add(new THREE.PlaneGeometry(3, 58), texM(P.plazaStone(23), 1, 8), Math.cos(a) * 44, 0.025, Math.sin(a) * 44, world, { cast: false });
+  path.rotation.x = -Math.PI / 2; path.rotation.z = -a + Math.PI / 2; }
 // dunes + far mountains
 { const r = P.rng(61);
   const duneM = toon({ color: '#dfc08a' }), duneM2 = toon({ color: '#d4af74' }), mountM = toon({ color: '#9a8aa8' });
@@ -211,8 +204,8 @@ const houses3d = CITY.houses.map((h) => {
   // v3: BIG fixed sign on the front, above the roofline, in FRONT of the house
   // so no house can cover it; 7.8m wide with 3m clear gap to the next sign.
   const signG = new THREE.Group();
-  const sw = h.n >= 33 ? 7.0 : 5.2, sh = sw / 4;
-  signG.position.set(h.x, (h.y || 0) + h.h + 1.25, h.z + h.d / 2 + 0.55); scene.add(signG);
+  const sw = 6.6, sh = sw / 4;
+  signG.position.set(h.x + Math.sin(h.rot) * (h.d / 2 + 0.55), (h.y || 0) + h.h + 1.25, h.z + Math.cos(h.rot) * (h.d / 2 + 0.55)); signG.rotation.y = h.rot; scene.add(signG);
   add(box(sw + 0.24, sh + 0.24, 0.12), M.wood, 0, 0, -0.08, signG, { cast: false });
   const sign = add(new THREE.PlaneGeometry(sw, sh), signMat, 0, 0, 0, signG, { cast: false });
   for (const px of [-sw * 0.38, sw * 0.38]) add(box(0.16, 1.5, 0.16), M.wood, px, -sh / 2 - 0.7, -0.1, signG, { cast: false });
@@ -288,8 +281,8 @@ const houses3d = CITY.houses.map((h) => {
       for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.17, 10, 8), toon({ color: '#ffe9a8' }), -2.4 + i * 0.55, 2.15, FZ + 0.65, g); // bulbs
       for (let i = 0; i < 3; i++) { const coil = add(new THREE.TorusGeometry(0.34, 0.11, 8, 16), toon({ color: ['#c23b2e', '#2e2e38', '#3a9ad8'][i] }), 1.3 + i * 0.55, 0.42, FZ + 0.7, g); coil.rotation.x = Math.PI / 2; }
       add(box(0.85, 0.5, 0.45), toon({ color: '#f2b230' }), -2.3, 0.28, FZ + 0.65, g); // toolbox
-    } else if (h.role === 'cook') {
-      awning('#e86a2a', '#f4e3c2'); label('طباخة 👩‍🍳', '#7a3a1e', 1.48, 2.52);
+    } else if (h.role === 'cook' || h.role === 'restaurant') {
+      awning('#e86a2a', '#f4e3c2'); label(h.role === 'restaurant' ? 'مطعم المدينة 🍽️' : 'طباخة 👩‍🍳', '#7a3a1e', 1.48, 2.52);
       shopWindow(-1.55, 2.2);
       add(box(2.5, 0.14, 0.85), M.wood, -1.55, 0.62, FZ + 0.55, g);
       for (let i = 0; i < 3; i++) { const pot = add(new THREE.CylinderGeometry(0.34, 0.3, 0.36, 12), toon({ color: '#8a929c' }), -2.3 + i * 0.8, 0.88, FZ + 0.55, g);
@@ -342,7 +335,7 @@ const houses3d = CITY.houses.map((h) => {
 });
 
 // ---------- clock tower (north landmark) ----------
-const tower = new THREE.Group(); tower.position.set(64, 6.8, -36); world.add(tower); // v3 side landmark on terrace, clear of rows
+const tower = new THREE.Group(); tower.position.set(0, 0, -92); world.add(tower); // v3 side landmark on terrace, clear of rows
 const towerBodyMat = toon({ map: P.tex(plasterTex, 2, 4), color: '#b0a08a' });
 const towerTrimMat = toon({ color: '#7a6a54' });
 add(tbox(5.2, 13, 5.2, 2.4), towerBodyMat, 0, 6.5, 0, tower);
@@ -357,7 +350,7 @@ add(new THREE.CircleGeometry(1.78, 28), clockMat, 0, 10.9, 2.75, tower, { cast: 
 const towerWinMat = new THREE.MeshBasicMaterial({ color: '#23202c', fog: true });
 for (const wy of [3.4, 6.2, 8.6]) add(box(0.8, 1.3, 0.12), towerWinMat, 0, wy, 2.63, tower, { cast: false });
 add(box(1.5, 2.6, 0.16), M.door, 0, 1.3, 2.63, tower, { cast: false });
-const towerGlow = makeGlow(64, 17.7, -28, 9);
+const towerGlow = makeGlow(0, 17.7, -84, 9);
 // tower flag (waving cloth)
 add(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6), M.wood, 0, 20.6, 0, tower);
 const flagMat = toon({ color: '#c23b2e', side: THREE.DoubleSide });
@@ -467,7 +460,7 @@ const palms3d = CITY.palms.map(([x, z], i) => {
 // ---------- bunting across the street / plaza ----------
 const buntFlags = [], buntStrings = [];
 {
-  const anchors = [[[-6.4, 3.3, 9.0], [6.4, 3.3, 9.0]],
+  const anchors = [[[-6.4, 3.3, -9.0], [6.4, 3.3, -9.0]],
     [[-7.6, 2.9, 3.6], [-6.4, 3.3, 9.0]], [[7.6, 2.9, 3.6], [6.4, 3.3, 9.0]],
     [[-9.5, 3.3, 2.0], [9.5, 3.3, 2.0]]];
   const cols = ['#c23b2e', '#f2c230', '#12808a', '#e86a92', '#3f9a4a', '#e8a13a'];
@@ -513,6 +506,105 @@ const clouds = [];
     m.userData.ndSkip = true; m.renderOrder = -1; m.userData.x0 = m.position.x; scene.add(m); clouds.push(m);
   } }
 
+
+// ---------- ep4 landmarks: planted trees, stadium (just started), mall ----------
+const saplings = TREES.map((tr, i) => {
+  const g = new THREE.Group(); g.position.set(tr.x, 0, tr.z); world.add(g);
+  add(new THREE.CylinderGeometry(0.5, 0.65, 0.35, 10), toon({ color: '#6a4a32' }), 0, 0.17, 0, g); // soil mound
+  add(new THREE.CylinderGeometry(0.07, 0.11, 1.6, 7), M.trunk, 0, 0.8, 0, g);
+  const crown = new THREE.Group(); crown.position.y = 1.6; g.add(crown);
+  const leafM = toon({ color: i % 2 ? '#4a9a3c' : '#3f8a34' });
+  const b1 = add(new THREE.SphereGeometry(0.95, 12, 9), leafM, 0, 0.75, 0, crown); b1.scale.y = 1.15;
+  add(new THREE.SphereGeometry(0.62, 10, 8), leafM, 0.55, 0.35, 0.2, crown);
+  add(new THREE.SphereGeometry(0.55, 10, 8), leafM, -0.5, 0.45, -0.15, crown);
+  g.scale.setScalar(0.25);
+  return { g, crown, s: tr.s };
+});
+function bigSign(txt, bg, w = 16) {
+  const lm = new THREE.MeshBasicMaterial({ map: P.tex(P.signBoard(txt, bg)), fog: true });
+  lm.map.wrapS = lm.map.wrapT = THREE.ClampToEdgeWrapping; lm.map.anisotropy = 8;
+  const grp = new THREE.Group();
+  add(box(w + 0.4, w / 4 + 0.4, 0.25), M.wood, 0, 0, -0.15, grp, { cast: false });
+  add(new THREE.PlaneGeometry(w, w / 4), lm, 0, 0, 0, grp, { cast: false });
+  return grp;
+}
+function crane(x, z, rot, hgt = 22) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
+  const ym = toon({ color: '#f2b230' });
+  add(box(2.2, 1, 2.2), toon({ color: '#8a929c' }), 0, 0.5, 0, g);
+  for (let i = 0; i < 6; i++) add(box(0.9, hgt / 6, 0.9), ym, 0, 1 + hgt / 12 + i * hgt / 6, 0, g);
+  const jib = new THREE.Group(); jib.position.y = hgt + 1; g.add(jib);
+  add(box(20, 0.7, 0.7), ym, 6, 0, 0, jib);
+  add(box(6, 1.4, 1.2), toon({ color: '#5c6a76' }), -4.5, -0.4, 0, jib);
+  add(box(0.8, 2.2, 0.8), ym, 0, 1.2, 0, jib);
+  const cable = add(new THREE.CylinderGeometry(0.035, 0.035, 9, 5), toon({ color: '#2e2e38' }), 13.5, -4.5, 0, jib, { cast: false });
+  const load = add(box(2.6, 1.1, 1.4), texM(P.planks(7), 1, 1), 13.5, -9.6, 0, jib);
+  return { g, jib, load, cable };
+}
+// stadium: green pitch, white lines, goals, partial stands rising (just started)
+const stadium = new THREE.Group(); stadium.position.set(STADIUM.x, 0, STADIUM.z); stadium.rotation.y = STADIUM.rot; world.add(stadium);
+{
+  const pitch = add(new THREE.CircleGeometry(26, 40), texM(P.grass(6), 18, 18), 0, 0.04, 0, stadium, { cast: false });
+  pitch.rotation.x = -Math.PI / 2; pitch.scale.set(1.35, 0.85, 1);
+  const lineM = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: true });
+  const ring = add(new THREE.RingGeometry(6.6, 7.1, 40), lineM, 0, 0.07, 0, stadium, { cast: false }); ring.rotation.x = -Math.PI / 2;
+  add(box(0.35, 0.03, 30), lineM, 0, 0.07, 0, stadium, { cast: false });
+  for (const s of [-1, 1]) { // goals
+    add(box(0.22, 2.6, 0.22), lineM, s * 27, 1.3, -3.4, stadium); add(box(0.22, 2.6, 0.22), lineM, s * 27, 1.3, 3.4, stadium);
+    add(box(0.22, 0.22, 7), lineM, s * 27, 2.6, 0, stadium);
+  }
+  const ball = add(new THREE.SphereGeometry(0.55, 12, 9), toon({ color: '#ffffff' }), 3, 0.55, 2, stadium);
+  add(new THREE.SphereGeometry(0.2, 8, 6), toon({ color: '#22242a' }), 3.3, 0.85, 2.3, stadium);
+}
+const standSegs = [];
+for (let i = 0; i < 28; i++) {
+  const a = i / 28 * Math.PI * 2;
+  const seg = new THREE.Group();
+  seg.position.set(STADIUM.x + Math.cos(a) * 38, 0, STADIUM.z + Math.sin(a) * 26);
+  seg.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)) + STADIUM.rot * 0; world.add(seg);
+  const rows = 1 + (i % 4); // uneven heights: construction just started
+  for (let r2 = 0; r2 < rows; r2++)
+    add(box(8.2, 1.1, 1.6), toon({ color: ['#c23b2e', '#3a6ad8', '#e8a13a', '#3f9a4a'][(i + r2) % 4] }), 0, 0.55 + r2 * 1.1, -r2 * 1.5, seg);
+  add(box(8.4, 0.5, 1.2), toon({ color: '#9aa3ad' }), 0, 0.25, 1.2, seg); // foundation slab
+  if (i % 3 === 0) for (const px of [-3.6, 3.6]) add(new THREE.CylinderGeometry(0.09, 0.09, 6.5, 6), toon({ color: '#f2b230' }), px, 3.25, -rows * 1.5, seg); // scaffold poles
+  seg.scale.y = 0.15; standSegs.push({ seg, i });
+}
+const stadSign = bigSign('ملعب المدينة ⚽', '#1e5a34', 19);
+stadSign.position.set(STADIUM.x, 9.5, STADIUM.z - 30); stadSign.rotation.y = Math.PI; world.add(stadSign);
+for (const px of [-7, 7]) add(new THREE.CylinderGeometry(0.18, 0.22, 9.5, 8), M.wood, STADIUM.x + px, 4.75, STADIUM.z - 30.3, world);
+const crane1 = crane(STADIUM.x + 34, STADIUM.z - 18, 2.6, 24);
+const crane2 = crane(MALL.x - 24, MALL.z + 6, -0.7, 26);
+// mall: frame + partial walls + shop fronts (makeup / clothes for the girls)
+const mall = new THREE.Group(); mall.position.set(MALL.x, 0, MALL.z); mall.rotation.y = MALL.rot; world.add(mall);
+const mallParts = [];
+{
+  add(box(38, 0.6, 20), toon({ color: '#9aa3ad' }), 0, 0.3, 0, mall); // slab
+  const colM = toon({ color: '#e8dcc2' });
+  for (let i = 0; i <= 6; i++) for (const zz of [-9, 9]) {
+    const c = add(box(0.9, 11, 0.9), colM, -18 + i * 6, 5.5, zz, mall); mallParts.push(c);
+  }
+  for (const yy of [5.6, 11]) { const slab = add(box(38, 0.55, 20), colM, 0, yy, 0, mall); mallParts.push(slab); }
+  const wallM = toon({ map: P.tex(plasterTex, 3, 1.4), color: '#f2c8d8' });
+  const back = add(tbox(38, 11, 0.6, 2.4), wallM, 0, 5.5, 9.4, mall); mallParts.push(back);
+  const sideL = add(tbox(0.6, 7, 20, 2.4), wallM, -18.4, 3.5, 0, mall); mallParts.push(sideL);
+  const sideR = add(tbox(0.6, 4.2, 20, 2.4), wallM, 18.4, 2.1, 0, mall); mallParts.push(sideR); // still rising
+  // shop fronts on the ground floor
+  const shops = [['مكياج 💄', '#8a2e52', '#e86a92'], ['ملابس 👗', '#4a2e6a', '#9a6fe0'], ['عطور ✨', '#7a5214', '#e8a13a'], ['أحذية 👠', '#2e4450', '#35c2a0']];
+  shops.forEach(([txt, bg, awn], i) => {
+    const x = -13.5 + i * 9;
+    const lm = new THREE.MeshBasicMaterial({ map: P.tex(P.signBoard(txt, bg)), fog: true });
+    lm.map.wrapS = lm.map.wrapT = THREE.ClampToEdgeWrapping;
+    add(box(7.6, 2.0, 0.15), M.wood, x, 4.4, -9.55, mall, { cast: false });
+    add(new THREE.PlaneGeometry(7.4, 1.85), lm, x, 4.4, -9.66, mall, { cast: false }).rotation.y = Math.PI;
+    const win = add(box(6.8, 3.1, 0.14), new THREE.MeshBasicMaterial({ color: '#ffd98a', fog: true }), x, 1.85, -9.5, mall, { cast: false });
+    const am = new THREE.MeshToonMaterial({ gradientMap: grad, map: P.tex(P.awning(awn, '#fff0f4'), 3, 1), side: THREE.DoubleSide });
+    const aw = add(box(7.6, 0.08, 1.7), am, x, 3.55, -10.3, mall); aw.rotation.x = -0.38;
+  });
+  const mallSign = bigSign('مول المدينة 🛍️', '#8a2e52', 20);
+  mallSign.position.set(0, 14.6, -9.8); mallSign.rotation.y = Math.PI; mall.add(mallSign);
+  for (const px of [-8, 8]) add(new THREE.CylinderGeometry(0.18, 0.22, 4.5, 8), M.wood, px, 12.4, -9.6, mall);
+}
+
 // ---------- per-frame world state ----------
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 function worldState(S, f) {
@@ -523,7 +615,7 @@ function worldState(S, f) {
     H.trimMat.color.copy(C('#8a7a62')).lerp(C('#fff0d4'), a * 0.85).lerp(C('#a8761e'), gold);
     H.doorMat.color.copy(C('#6a5a48')).lerp(C(['#c23b2e', '#12808a', '#7a4fd0'][i % 3]), a).lerp(C('#8a5c14'), gold);
     H.winMat.color.copy(C('#23202c')).lerp(C('#ffd98a'), a);
-    const sv = H.h.n >= 33 ? 0.55 + 0.55 * a : 0.62; H.signMat.color.setScalar(sv);
+    const sv = 0.55 + 0.55 * a; H.signMat.color.setScalar(sv);
     const pop = 1 + 0.08 * Math.sin(Math.min(1, a) * Math.PI) * (a > 0 && a < 1 ? 1 : 0);
     H.signG.scale.setScalar(pop); // v3 fixed front sign, never rotated into neighbours
     for (const sh of H.shutters) sh.rotation.y = -0.25 + S.shutter;
@@ -573,6 +665,14 @@ function worldState(S, f) {
   for (const P3 of palms3d) { P3.fronds.scale.setScalar(0.5 + 0.55 * S.palms);
     P3.frondMat.color.copy(C('#9a8a5c')).lerp(C('#3f9a4a'), S.palms);
     P3.fronds.rotation.y = Math.sin(f * 0.03) * 0.05; }
+  // ep4: saplings grow, stands + mall rise little by little, cranes swing
+  saplings.forEach((sp, i) => { const g = Math.max(0.22, S.trees * sp.s * (0.7 + 0.3 * Math.sin(i))); sp.g.scale.setScalar(g); });
+  standSegs.forEach(({ seg, i }) => { seg.scale.y = 0.15 + 0.85 * Math.max(0, Math.min(1, S.build * 1.25 - (i % 5) * 0.06)); });
+  mall.scale.y = 0.55 + 0.45 * S.build;
+  crane1.jib.rotation.y = Math.sin(f * 0.008) * 0.7;
+  crane2.jib.rotation.y = Math.sin(f * 0.006 + 2) * 0.7;
+  crane1.load.position.y = -9.6 + Math.sin(f * 0.02) * 1.6;
+  crane2.load.position.y = -9.6 + Math.cos(f * 0.017) * 1.6;
   // tumbleweed
   if (S.tumble) { tumble.visible = true;
     tumble.position.set(S.tumble.x, 0.52 + Math.abs(Math.sin(f * 0.16)) * 0.24, S.tumble.z); tumble.scale.setScalar(1.18);
