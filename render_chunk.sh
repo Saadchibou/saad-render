@@ -3,6 +3,7 @@
 # Existing workflow matrix is 0..19; parts 10..19 skip. $2 ignored.
 set -euo pipefail
 PART=$1; TOTAL_CHUNKS=10; TOTAL_FRAMES=1560
+case "${GITHUB_REF:-}" in refs/heads/output-*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
 mkdir -p out
 if [ "$PART" -ge 10 ]; then echo "part $PART unused, skipping"; echo skip > out/skip.txt; exit 0; fi
 PER=$(( TOTAL_FRAMES / TOTAL_CHUNKS ))
