@@ -1,0 +1,27 @@
+name: render
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: parallel chunks
+        default: "10"
+jobs:
+  chunk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: specs
+        run: nproc; free -g; ffmpeg -version | head -1
+      - name: render chunk
+        run: bash render_chunk.sh ${{ matrix.part }} ${{ inputs.chunks }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.part }}
+          path: out/
+          
