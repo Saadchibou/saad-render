@@ -209,6 +209,26 @@ export function signBoard(name, bg = '#5a3a24') {
   for (const [x, y] of [[48, 48], [976, 48], [48, 208], [976, 208]]) { g.fillStyle = '#2b1c10'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
   return c;
 }
+/** ep.5 floating winner username: extra-bold, high contrast, thick underscores.
+ *  Dark board + cream text stroked in its own colour so '_' reads as a solid bar. */
+export function winnerSignBoard(name) {
+  const [c, g] = cv(1600, 400);
+  const gr = g.createLinearGradient(0, 0, 0, 400);
+  gr.addColorStop(0, '#3a2708'); gr.addColorStop(0.5, '#241806'); gr.addColorStop(1, '#170f03');
+  g.fillStyle = gr; g.fillRect(0, 0, 1600, 400);
+  g.strokeStyle = '#ffd94a'; g.lineWidth = 18; g.strokeRect(20, 20, 1560, 360);
+  g.strokeStyle = 'rgba(255,217,74,.45)'; g.lineWidth = 5; g.strokeRect(52, 52, 1496, 296);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  let size = 230; g.font = `900 ${size}px Arial, sans-serif`;
+  while (g.measureText(name).width > 1460 && size > 60) { size -= 5; g.font = `900 ${size}px Arial, sans-serif`; }
+  g.fillStyle = 'rgba(0,0,0,.85)'; g.fillText(name, 808, 212);            // hard shadow
+  g.strokeStyle = '#fff7dd'; g.lineWidth = size * 0.12;                    // thickens every glyph + underscore
+  g.strokeText(name, 800, 202);
+  g.fillStyle = '#fff7dd'; g.fillText(name, 800, 202);
+  for (const [x, y] of [[72, 72], [1528, 72], [72, 328], [1528, 328]]) {
+    g.fillStyle = '#ffd94a'; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); }
+  return c;
+}
 export function clockFace() {
   const [c, g] = cv(256, 256);
   g.fillStyle = '#f2e4c4'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill();

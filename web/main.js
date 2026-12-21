@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.js';
 import * as T from './toon.js';
 import * as P from './paint.js';
-import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt, CITY, PLAZA, STADIUM, MALL, TREES } from './story.js';
+import { SHOTS, TOTAL, shotAt, camAt, dofAt, LIGHTS, lightFor, actorsAt, worldAt, fxAt, CITY, PLAZA, STADIUM, MALL, TREES, STAGE, WINNER_POS } from './story.js';
 
 const W = 1080, H = 1920; // v2 native res (was 900x1600 upscaled = pixelated)
 const canvas = document.getElementById('c');
@@ -315,11 +315,38 @@ const houses3d = CITY.houses.map((h) => {
       for (let i = 0; i < 4; i++) { add(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 8), toon({ color: ['#d94f8a', '#9a6fe0', '#e8a13a', '#3a9ad8'][i] }), 1.25 + i * 0.42, 0.85, FZ + 0.6, g); }
       add(box(2.0, 0.12, 0.65), M.wood, 1.85, 0.55, FZ + 0.6, g);
       const lip = add(new THREE.CylinderGeometry(0.16, 0.19, 0.62, 10), toon({ color: '#c23b5e' }), 2.45, 1.85, FZ + 0.6, g); lip.rotation.z = 0.35; // lipstick
+    } else if (h.role === 'cake' || h.role === 'birthday') {
+      awning('#e86a92', '#fff0f4'); label(h.role === 'cake' ? 'بائعة كعك 🍰' : 'حلويات عيد ميلاد 🎂', '#8a2e52', 1.48, 2.52);
+      shopWindow(-1.55, 2.2);
+      add(box(2.5, 0.14, 0.85), M.wood, -1.55, 0.62, FZ + 0.55, g); // cake counter
+      const cakeCols = ['#f4d8e8', '#fff3d6', '#e86a92'];
+      for (let i = 0; i < 3; i++) { const cx2 = -2.35 + i * 0.85;
+        add(new THREE.CylinderGeometry(0.34, 0.36, 0.3, 12), toon({ color: cakeCols[i] }), cx2, 0.85, FZ + 0.55, g);
+        add(new THREE.CylinderGeometry(0.24, 0.26, 0.24, 12), toon({ color: '#ffffff' }), cx2, 1.12, FZ + 0.55, g);
+        add(new THREE.SphereGeometry(0.09, 8, 6), toon({ color: '#c23b2e' }), cx2, 1.3, FZ + 0.55, g); }
+      // big display cake + candles
+      add(new THREE.CylinderGeometry(0.55, 0.6, 0.5, 14), toon({ color: '#f2c8d8' }), 1.9, 0.75, FZ + 0.6, g);
+      add(new THREE.CylinderGeometry(0.38, 0.42, 0.42, 14), toon({ color: '#fff3d6' }), 1.9, 1.2, FZ + 0.6, g);
+      for (let i = -1; i <= 1; i++) { add(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6), toon({ color: ['#3a9ad8', '#f2b230', '#3f9a4a'][i + 1] }), 1.9 + i * 0.22, 1.58, FZ + 0.6, g);
+        add(new THREE.SphereGeometry(0.06, 8, 6), toon({ color: '#ffd94a' }), 1.9 + i * 0.22, 1.8, FZ + 0.6, g); }
+      add(box(1.5, 0.5, 1.1), M.wood, 1.9, 0.25, FZ + 0.6, g);
+    } else if (h.role === 'doctor') {
+      awning('#2ea88a', '#e8fff6'); label('طبيبة 🩺', '#1e5a4a', 1.48, 2.52);
+      shopWindow(-1.7, 1.9); shopWindow(1.7, 1.9);
+      // big white cross sign
+      add(box(0.34, 1.15, 0.14), toon({ color: '#ffffff' }), 0, 1.75, FZ + 0.5, g, { cast: false });
+      add(box(1.15, 0.34, 0.14), toon({ color: '#ffffff' }), 0, 1.75, FZ + 0.5, g, { cast: false });
+      add(box(0.26, 0.95, 0.16), toon({ color: '#c23b2e' }), 0, 1.75, FZ + 0.52, g, { cast: false });
+      add(box(0.95, 0.26, 0.16), toon({ color: '#c23b2e' }), 0, 1.75, FZ + 0.52, g, { cast: false });
+      add(box(1.7, 0.55, 0.6), toon({ color: '#e8f4f0' }), -1.8, 0.55, FZ + 0.7, g); // clinic bed
+      add(box(0.55, 0.18, 0.55), toon({ color: '#ffffff' }), -2.35, 0.92, FZ + 0.7, g);
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.11, 0.13, 0.46, 8), toon({ color: ['#3a9ad8', '#e86a92', '#f2b230'][i] }), 1.35 + i * 0.45, 0.8, FZ + 0.6, g); // medicine bottles
+      add(box(1.7, 0.12, 0.65), M.wood, 1.8, 0.52, FZ + 0.6, g);
     }
   }
   // golden crown (founders)
   let crown = null, crownGlow = null;
-  if (h.founder) {
+  if (h.founder || h.n === 134) {
     crown = new THREE.Group(); crown.position.set(0, h.h + 1.55, 0); g.add(crown);
     const goldM = toon({ color: '#e8b84a' }), goldD = toon({ color: '#c9922e' });
     add(new THREE.CylinderGeometry(0.95, 1.05, 0.55, 14, 1, true), goldM, 0, 0, 0, crown);
@@ -335,7 +362,7 @@ const houses3d = CITY.houses.map((h) => {
 });
 
 // ---------- clock tower (north landmark) ----------
-const tower = new THREE.Group(); tower.position.set(-104, 0, -34); world.add(tower); // v3 side landmark on terrace, clear of rows
+const tower = new THREE.Group(); tower.position.set(-42, 0, -32); world.add(tower); // v3 side landmark on terrace, clear of rows
 const towerBodyMat = toon({ map: P.tex(plasterTex, 2, 4), color: '#b0a08a' });
 const towerTrimMat = toon({ color: '#7a6a54' });
 add(tbox(5.2, 13, 5.2, 2.4), towerBodyMat, 0, 6.5, 0, tower);
@@ -350,7 +377,7 @@ add(new THREE.CircleGeometry(1.78, 28), clockMat, 0, 10.9, 2.75, tower, { cast: 
 const towerWinMat = new THREE.MeshBasicMaterial({ color: '#23202c', fog: true });
 for (const wy of [3.4, 6.2, 8.6]) add(box(0.8, 1.3, 0.12), towerWinMat, 0, wy, 2.63, tower, { cast: false });
 add(box(1.5, 2.6, 0.16), M.door, 0, 1.3, 2.63, tower, { cast: false });
-const towerGlow = makeGlow(-104, 17.7, -26, 9);
+const towerGlow = makeGlow(-42, 17.7, -24, 9);
 // tower flag (waving cloth)
 add(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6), M.wood, 0, 20.6, 0, tower);
 const flagMat = toon({ color: '#c23b2e', side: THREE.DoubleSide });
@@ -483,7 +510,7 @@ const buntFlags = [], buntStrings = [];
 
 // crates / barrels street props
 { const r = P.rng(55);
-  for (const [x, z] of [[-3.7, 10.5], [3.8, 12.5], [-4.8, 5.5], [4.9, 6.0], [-8.6, 1], [8.8, 1], [-2.4, 7.8]]) {
+  for (const [x, z] of [[-8.6, 1], [8.8, 1], [-9.5, 6.5], [9.5, 6.0], [-7.5, 16.5], [8.2, 16.0], [-11, 11]]) {
     add(box(0.85, 0.85, 0.85), texM(P.planks(50 + ((x * 7) | 0)), 1, 1), x, 0.42, z, world).rotation.y = r() * 0.8;
     add(new THREE.CylinderGeometry(0.34, 0.38, 0.9, 11), M.wood, x + 0.85, 0.45, z + 0.3, world);
   }
@@ -530,15 +557,33 @@ function bigSign(txt, bg, w = 16) {
 }
 function crane(x, z, rot, hgt = 22) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
-  const ym = toon({ color: '#f2b230' });
-  add(box(2.2, 1, 2.2), toon({ color: '#8a929c' }), 0, 0.5, 0, g);
-  for (let i = 0; i < 6; i++) add(box(0.9, hgt / 6, 0.9), ym, 0, 1 + hgt / 12 + i * hgt / 6, 0, g);
+  const ym = toon({ color: '#ffc63a' }), dm = toon({ color: '#3a3f47' });
+  add(box(2.6, 1, 2.6), toon({ color: '#9aa3ad' }), 0, 0.5, 0, g);                 // concrete base
+  // lattice mast: 4 corner posts + ring frames (reads as a crane, not a pole)
+  for (const px of [-0.45, 0.45]) for (const pz of [-0.45, 0.45])
+    add(box(0.23, hgt, 0.23), ym, px, 1 + hgt / 2, pz, g);
+  for (let i = 0; i <= 6; i++) { const y = 1 + i * hgt / 6;
+    for (const pz of [-0.45, 0.45]) add(box(1.07, 0.14, 0.14), ym, 0, y, pz, g, { cast: false });
+    for (const px of [-0.45, 0.45]) add(box(0.14, 0.14, 1.07), ym, px, y, 0, g, { cast: false }); }
   const jib = new THREE.Group(); jib.position.y = hgt + 1; g.add(jib);
-  add(box(20, 0.7, 0.7), ym, 6, 0, 0, jib);
-  add(box(6, 1.4, 1.2), toon({ color: '#5c6a76' }), -4.5, -0.4, 0, jib);
-  add(box(0.8, 2.2, 0.8), ym, 0, 1.2, 0, jib);
-  const cable = add(new THREE.CylinderGeometry(0.035, 0.035, 9, 5), toon({ color: '#2e2e38' }), 13.5, -4.5, 0, jib, { cast: false });
-  const load = add(box(2.6, 1.1, 1.4), texM(P.planks(7), 1, 1), 13.5, -9.6, 0, jib);
+  add(box(19, 0.42, 0.42), ym, 5.5, 0.25, 0, jib);                               // jib arm
+  add(box(19, 0.16, 0.16), ym, 5.5, -0.35, 0, jib, { cast: false });             // lower chord
+  for (let i = 0; i < 9; i++) add(box(0.13, 0.75, 0.13), ym, -3.5 + i * 2.2, -0.05, 0, jib, { cast: false }); // truss uprights
+  add(box(0.55, 3.4, 0.55), ym, 0, 1.7, 0, jib);                                 // apex tower
+  const tie = (x2, y2) => { const len = Math.hypot(x2, y2 - 3.3);
+    const t = add(new THREE.CylinderGeometry(0.055, 0.055, len, 5), dm, x2 / 2, (3.3 + y2) / 2, 0, jib, { cast: false });
+    t.rotation.z = Math.atan2(y2 - 3.3, x2) - Math.PI / 2; };
+  tie(14.6, 0.3); tie(-6.8, 0.3);                                                 // tie bars apex -> jib tip / counter-jib
+  // counterweight: light segmented concrete slabs in a yellow frame (never a black box)
+  for (let i = 0; i < 3; i++) add(box(1.05, 1.7, 1.05), toon({ color: '#b8c2cc' }), -6.4 + i * 1.18, -1.0, 0, jib);
+  add(box(3.9, 0.22, 1.25), ym, -5.2, -0.05, 0, jib, { cast: false });
+  add(box(1.15, 1.25, 1.15), toon({ color: '#f4ead2' }), 1.05, -1.0, 0, jib);     // operator cab
+  add(box(0.9, 0.62, 1.18), toon({ color: '#3a6a8c' }), 1.05, -0.82, 0, jib, { cast: false }); // cab window
+  const cable = add(new THREE.CylinderGeometry(0.07, 0.07, 9, 6), dm, 13.5, -4.5, 0, jib, { cast: false });
+  const load = new THREE.Group(); load.position.set(13.5, -9.6, 0); jib.add(load);
+  add(box(0.38, 0.55, 0.38), ym, 0, 0.82, 0, load, { cast: false });              // hook block
+  add(box(2.7, 1.15, 1.45), texM(P.planks(7), 1, 1), 0, 0, 0, load);              // plank load
+  for (const px of [-0.85, 0.85]) add(box(0.16, 1.22, 1.52), dm, px, 0, 0, load, { cast: false }); // straps
   return { g, jib, load, cable };
 }
 // stadium: green pitch, white lines, goals, partial stands rising (just started)
@@ -572,8 +617,11 @@ for (let i = 0; i < 28; i++) {
 const stadSign = bigSign('ملعب المدينة ⚽', '#1e5a34', 15);
 stadSign.position.set(STADIUM.x, 9, STADIUM.z + 33); stadSign.rotation.y = Math.PI; world.add(stadSign);
 for (const px of [-6, 6]) add(new THREE.CylinderGeometry(0.18, 0.22, 9, 8), M.wood, STADIUM.x + px, 4.5, STADIUM.z + 33.3, world);
-const crane1 = crane(STADIUM.x - 32, STADIUM.z - 22, 2.6, 24);
-const crane2 = crane(MALL.x + 26, MALL.z - 4, -0.7, 26);
+// ep.5 fix: stadium crane on the FAR (SE) side, smaller — was in the camera's
+// foreground at f200 (huge pole + dark counterweight); NE spot fell out of frame.
+// From the f200 camera this reads background-left of the sign, jib over the stands.
+const crane1 = crane(STADIUM.x + 38, STADIUM.z + 10, 2.88, 20);
+const crane2 = crane(MALL.x + 26, MALL.z - 4, -0.7, 23);
 // mall: frame + partial walls + shop fronts (makeup / clothes for the girls)
 const mall = new THREE.Group(); mall.position.set(MALL.x, 0, MALL.z); mall.rotation.y = MALL.rot; world.add(mall);
 const mallParts = [];
@@ -604,6 +652,47 @@ const mallParts = [];
   mallSign.position.set(0, 14.6, -9.8); mallSign.rotation.y = Math.PI; mall.add(mallSign);
   for (const px of [-8, 8]) add(new THREE.CylinderGeometry(0.18, 0.22, 4.5, 8), M.wood, px, 12.4, -9.6, mall);
 }
+
+
+// ---------- ep.5 ceremony props: stage, GOLDEN KEY, floating username, confetti ----------
+const stageG = new THREE.Group(); stageG.position.set(STAGE[0], 0, STAGE[1]); world.add(stageG);
+add(new THREE.CylinderGeometry(4.4, 4.7, 0.35, 28), toon({ color: '#8a2e3a' }), 0, 0.17, 0, stageG);      // red stage disc
+add(new THREE.TorusGeometry(4.45, 0.14, 8, 36), toon({ color: '#e8b84a' }), 0, 0.36, 0, stageG).rotation.x = Math.PI / 2; // gold rim
+add(new THREE.CylinderGeometry(1.5, 1.7, 0.14, 20), toon({ color: '#c23b2e' }), -1.7, 0.42, 0, stageG);    // winner spot
+for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2;                                            // gold posts + rope ring
+  add(new THREE.CylinderGeometry(0.07, 0.09, 0.95, 8), toon({ color: '#e8b84a' }), Math.cos(a) * 5.6, 0.47, Math.sin(a) * 5.6, stageG);
+  add(new THREE.SphereGeometry(0.13, 8, 6), toon({ color: '#ffd94a' }), Math.cos(a) * 5.6, 1.0, Math.sin(a) * 5.6, stageG); }
+// big golden key (bow + shaft + teeth), animated by S.ceremony
+const goldKey = new THREE.Group(); world.add(goldKey);
+{ const gm = new THREE.MeshBasicMaterial({ color: '#f2c230', fog: true });
+  const gd = new THREE.MeshBasicMaterial({ color: '#c9922e', fog: true });
+  add(new THREE.TorusGeometry(0.46, 0.15, 10, 24), gm, -0.85, 0, 0, goldKey, { cast: false });
+  add(new THREE.TorusGeometry(0.27, 0.07, 8, 18), gd, -0.85, 0, 0.02, goldKey, { cast: false });
+  const shaft = add(new THREE.CylinderGeometry(0.13, 0.13, 1.7, 12), gm, 0.25, 0, 0, goldKey, { cast: false }); shaft.rotation.z = Math.PI / 2;
+  add(new THREE.TorusGeometry(0.2, 0.09, 8, 16), gd, -0.28, 0, 0, goldKey, { cast: false }).rotation.y = Math.PI / 2;
+  add(box(0.2, 0.52, 0.16), gm, 0.72, -0.32, 0, goldKey, { cast: false });   // teeth
+  add(box(0.2, 0.38, 0.16), gm, 1.05, -0.25, 0, goldKey, { cast: false });
+  add(new THREE.SphereGeometry(0.17, 10, 8), gd, 1.14, 0, 0, goldKey, { cast: false }); }
+const keyGlow = makeGlow(0, 2, STAGE[1], 5.5);
+// floating username sign above the winner's head (billboard, bobs in ceremonyAt)
+const floatSign = new THREE.Group(); world.add(floatSign);
+{ const lm = new THREE.MeshBasicMaterial({ map: P.tex(P.winnerSignBoard('@____v1______x_________')), fog: true });
+  lm.map.wrapS = lm.map.wrapT = THREE.ClampToEdgeWrapping; lm.map.anisotropy = 8;
+  add(box(8.1, 2.23, 0.14), M.wood, 0, 0, -0.1, floatSign, { cast: false });
+  add(new THREE.PlaneGeometry(7.9, 1.98), lm, 0, 0, 0, floatSign, { cast: false });
+  for (const px of [-3.85, 3.85]) add(new THREE.SphereGeometry(0.18, 8, 6), toon({ color: '#ffd94a' }), px, 1.36, 0, floatSign, { cast: false }); }
+floatSign.position.set(WINNER_POS[0], 6.1, STAGE[1]);
+// confetti: instanced coloured bits falling over the plaza
+const CONF_N = 260;
+const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.24, 0.36),
+  new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: true }), CONF_N);
+confetti.userData.ndSkip = true; confetti.frustumCulled = false; confetti.renderOrder = 5; world.add(confetti);
+const confSeeds = Array.from({ length: CONF_N }, (_, i) => {
+  const r = P.rng(500 + i); return { x: (r() - 0.5) * 30, z: STAGE[1] + (r() - 0.5) * 22, ph: r() * 14, sp: 0.75 + r() * 0.6, rot: r() * 6.28 };
+});
+{ const cols = ['#e86a2a', '#d94f7a', '#f2c230', '#3f9a4a', '#3a9ad8', '#9a6fe0', '#ffd94a'];
+  confSeeds.forEach((c, i) => confetti.setColorAt(i, C(cols[i % cols.length])));
+  confetti.instanceColor.needsUpdate = true; }
 
 // ---------- per-frame world state ----------
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -673,6 +762,31 @@ function worldState(S, f) {
   crane2.jib.rotation.y = Math.sin(f * 0.006 + 2) * 0.7;
   crane1.load.position.y = -9.6 + Math.sin(f * 0.02) * 1.6;
   crane2.load.position.y = -9.6 + Math.cos(f * 0.017) * 1.6;
+  for (const cr of [crane1, crane2]) { // cable stays attached jib -> hook as load rises/falls
+    const len = 9 - (cr.load.position.y + 9.6);
+    cr.cable.scale.y = len / 9; cr.cable.position.y = -len / 2; }
+
+  // ep.5 ceremony: golden key handover/raise, floating username, confetti rain
+  { const cer = S.ceremony;
+    goldKey.visible = cer.keyOn > 0;
+    goldKey.position.set(cer.key[0], cer.key[1], cer.key[2]);
+    goldKey.rotation.set(0, Math.sin(f * 0.04) * 0.25, cer.keyRot);
+    goldKey.scale.setScalar(0.95);
+    keyGlow.position.set(cer.key[0], cer.key[1], cer.key[2]);
+    keyGlow.material.opacity = cer.keyOn * (0.45 + 0.3 * cer.raised) * (0.85 + 0.15 * Math.sin(f * 0.3));
+    floatSign.visible = cer.signOn > 0.02;
+    floatSign.position.set(WINNER_POS[0], cer.signY, STAGE[1]);
+    floatSign.scale.setScalar(Math.max(0.001, cer.signOn));
+    floatSign.quaternion.copy(camera.quaternion);
+    confetti.visible = cer.confetti > 0.02;
+    if (confetti.visible) for (let i = 0; i < CONF_N; i++) { const c = confSeeds[i];
+      const yy = 13 - ((f * 0.085 * c.sp + c.ph) % 13.5);
+      _m4.compose(_v.set(c.x + Math.sin(f * 0.06 + c.rot) * 0.8, yy, c.z),
+        _q.setFromEuler(new THREE.Euler(f * 0.11 * c.sp + c.rot, c.rot, f * 0.07 + c.rot)),
+        _s.setScalar(cer.confetti));
+      confetti.setMatrixAt(i, _m4); }
+    if (confetti.visible) confetti.instanceMatrix.needsUpdate = true;
+  }
   // tumbleweed
   if (S.tumble) { tumble.visible = true;
     tumble.position.set(S.tumble.x, 0.52 + Math.abs(Math.sin(f * 0.16)) * 0.24, S.tumble.z); tumble.scale.setScalar(1.18);

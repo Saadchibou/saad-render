@@ -1,15 +1,23 @@
-// Follower City ep.4 REMAKE v2 — 190 residents, fountain centre.
-// Founders 1-100: block BEHIND fountain (north sector). Next 90 (101-190): next
-// sector continuing around the fountain (east). At 500 the sectors complete the
-// full circle. Each sector = rows of 10 houses (founders 10 rows, next 9 rows).
-// IMPORTANT FIRST: planting (animated crews) -> stadium -> mall, THEN house tour:
-// camera slow-moves and STOPS on ~30 houses (3 rows x 10, names readable), then
-// next 30, etc. Finale: all 190 + fountain + stadium + mall.
+// Follower City ep.5 — contest winner announcement, 197 residents, fountain centre.
+// Same world/sequence as ep.4 v2: founders 1-100 block BEHIND fountain (north),
+// 101-197 next sector continuing around (east); full circle only at 500.
+// Opening wide -> stadium still building -> mall still building -> CEREMONY at
+// fountain plaza (suit man hands WINNER #134 a big GOLDEN KEY, username floats
+// above his head, crowd claps, confetti) -> house tour stops -> golden finale.
+// Winner (verified live 2026-12-21): ____v1______x_________ #134, 65 comments.
+// Naming comment: __mar__yam69 #5 "إملالن" (announced in script/voice).
 // STYLE-LOCK: Enzo voice, music -16.5dB / SFX -17.7dB, names only above houses,
 // one continuous camera, 1080x1920 30fps, houses grounded y=0, colourful frame 0.
 import { M, idle, blinkAt, q, clamp, lerp, ramp } from './motion.js';
-export const FPS = 30, TOTAL = 2520, DECK = 0; // 84s
-export const SHOTS = [{ id: 'one', a: 0, b: 2519 }];
+export const FPS = 30, DECK = 0;
+export const WINNER_N = 134;
+// Segment durations in frames @30fps. Matched to Enzo voice_ep5.wav = 63.48s:
+// TOTAL 1965f = 65.5s, voice ends ~2s before finale end (no stretch, no gaps).
+// To re-time: edit DUR only; every anchor/camera key derives from it.
+export const DUR = { open: 105, stad: 135, mall: 135, cer: 600, stop: 105, fin: 255 };
+export const STOPS = [[1,30],[31,60],[61,90],[91,120],[121,150],[151,180],[181,197]];
+export const TOTAL = DUR.open + DUR.stad + DUR.mall + DUR.cer + DUR.stop * STOPS.length + DUR.fin;
+export const SHOTS = [{ id: 'one', a: 0, b: TOTAL - 1 }];
 export const shotAt = (f) => SHOTS[0];
 const smooth = M.smooth;
 export const PLAZA = [0, 0];
@@ -193,9 +201,9 @@ const houseDefs = [
   [177, "@dimaalla6", "#3a9ad8", 2, null],
   [178, "@_firdaus_1234_", "#e86a2a", 0, null],
   [179, "@k60286589", "#3f9a4a", 1, null],
-  [180, "@cherry_al_fake", "#e86a92", 2, null],
-  [181, "@hasnaelmajnona", "#12808a", 0, null],
-  [182, "@l_i_n_a.cute", "#f2b230", 1, null],
+  [180, "@cherry_al_fake", "#e86a92", 2, "cake"],
+  [181, "@hasnaelmajnona", "#12808a", 0, "birthday"],
+  [182, "@l_i_n_a.cute", "#f2b230", 1, "doctor"],
   [183, "@hc_v00", "#9a6fe0", 2, null],
   [184, "@mohameeeeed_280", "#35c2a0", 0, null],
   [185, "@_marwantentaoui_", "#5b7fd0", 1, null],
@@ -203,10 +211,17 @@ const houseDefs = [
   [187, "@nigro_ali2727", "#2ea88a", 0, null],
   [188, "@not___ur.boy", "#5cb8e8", 1, null],
   [189, "@samiyozi8", "#d94f7a", 2, null],
-  [190, "@toufik_____ouak", "#e8a13a", 0, null]
+  [190, "@toufik_____ouak", "#e8a13a", 0, null],
+  [191, "@mostafa_lamin2", "#7ac74f", 1, null],
+  [192, "@liiiil.moon", "#4a6fd0", 2, null],
+  [193, "@isl_rg_", "#3a9ad8", 0, null],
+  [194, "@brahimhz__29", "#e86a2a", 1, null],
+  [195, "@os1ma_exe.1", "#3f9a4a", 2, null],
+  [196, "@wldxx7", "#e86a92", 0, null],
+  [197, "@___yahyyaaaaa____", "#12808a", 1, null]
 ];
 // sector geometry: phi measured from north, rotating east around fountain
-const SECTORS = [{ phi: 0, first: 1, rows: 10 }, { phi: 62 * Math.PI / 180, first: 101, rows: 9 }];
+const SECTORS = [{ phi: 0, first: 1, rows: 10 }, { phi: 62 * Math.PI / 180, first: 101, rows: 10 }];
 const R0 = 46, ROW_D = 12, COL_D = 6.9;
 const sectorDir = (phi) => [Math.sin(phi), -Math.cos(phi)];       // outward from fountain
 const sectorTan = (phi) => [Math.cos(phi), Math.sin(phi)];        // along the row
@@ -224,8 +239,11 @@ export const CITY = {
   stalls: [0,1,2,3,4,5].map((i) => { const a = 2.2 + i * 0.42;
     return { i, x: Math.cos(a)*14.5, z: Math.sin(a)*14.5, rot: Math.atan2(-Math.cos(a), -Math.sin(a)),
       awn: [['#c23b2e','#f4e3c2'],['#12808a','#f4e3c2'],['#e8a13a','#fff3d6'],['#3f9a4a','#f4e3c2'],['#7a4fd0','#f4e3c2'],['#d94f7a','#fff3d6']][i] }; }),
-  lamps: Array.from({length:12},(_,i)=>{ const a=i/12*Math.PI*2; return [Math.cos(a)*17.5, Math.sin(a)*17.5]; }),
-  palms: Array.from({length:8},(_,i)=>{ const a=1.2+i/8*Math.PI*1.4; return [Math.cos(a)*11.5, Math.sin(a)*11.5]; }),
+  lamps: Array.from({length:12},(_,i)=>{ const a=i/12*Math.PI*2; let x=Math.cos(a)*17.5; const z=Math.sin(a)*17.5;
+    if (z > 14 && Math.abs(x) < 4) x = 6.5; return [x, z]; }),
+  palms: Array.from({length:8},(_,i)=>{ const a=1.2+i/8*Math.PI*1.4; let x=Math.cos(a)*11.5; const z=Math.sin(a)*11.5;
+    if (z > 3 && Math.abs(x) < 10) x = (x < 0 ? -1 : 1) * 13.5;   // clear of ceremony stage
+    return [x, z]; }),
 };
 export const STADIUM = { x: -68, z: 62, rot: 0.3 };
 export const MALL = { x: 72, z: 62, rot: -0.3 };
@@ -237,26 +255,59 @@ for (let i = 0; i < 14; i++) { const phi = -0.55 + i * 0.13, d = sectorDir(phi);
   TREES.push({ x: d[0]*37, z: d[1]*37, s: 0.9 + (i % 3) * 0.12 }); }
 export const doorPos = (h, out = 1.15) => [h.x + Math.sin(h.rot)*(h.d/2+out), h.z + Math.cos(h.rot)*(h.d/2+out)];
 
-// timeline: plant 0-209, stadium 210-419, mall 420-629, house stops 630-2309
-// (7 stops x 240f: 90f slow move + 150f hold), finale 2310-2519
-export const PLANT_A = 0, STAD_A = 210, MALL_A = 420, TOUR_A = 630, STOP_LEN = 240, FIN_A = 2310;
-export const STOPS = [[1,30],[31,60],[61,90],[91,100],[101,130],[131,160],[161,190]];
-const HOUSE_ON = CITY.houses.map((h) => TOUR_A + STOPS.findIndex(([a,b]) => h.n >= a && h.n <= b) * STOP_LEN + 95);
+// ---------- timeline (adjust DUR to match Enzo voice; TOTAL derives) ----------
+// open wide -> stadium building -> mall building -> CEREMONY (golden key) ->
+// house tour stops (~30 readable names each) -> finale pull-back, golden light.
+export const STAD_A = DUR.open;
+export const MALL_A = STAD_A + DUR.stad;
+export const CER_A = MALL_A + DUR.mall;
+export const TOUR_A = CER_A + DUR.cer;
+export const FIN_A = TOUR_A + DUR.stop * STOPS.length;
+export const HAND_A = CER_A + Math.round(DUR.cer * 0.36);   // suit hands key over
+export const RAISE_A = CER_A + Math.round(DUR.cer * 0.59);  // winner raises key
+export const STAGE = [0, 10.5];                              // ceremony stage (x,z), south of fountain
+export const WINNER_POS = [-1.7, 10.5], SUIT_POS = [1.9, 10.5];
+const HOUSE_ON = CITY.houses.map((h) => TOUR_A + STOPS.findIndex(([a, b]) => h.n >= a && h.n <= b) * DUR.stop + 50);
 export const houseOn = (i) => HOUSE_ON[i];
 const WHO = ['hero','sara','yassine','omar','lina','nour','karim','salma','adam','rami','dounia','bilal','ines','civA','civB','civC','workA','workB'];
 export const RESIDENTS = CITY.houses
   .filter((h) => h.i % 5 === 0 || h.role)
   .map((h, k) => ({ who: WHO[k % WHO.length], house: h.i, appear: 5, seed: 3 + k }));
+
+// ---------- ceremony state: golden key path, floating username, confetti ----------
+export const ceremonyAt = (f) => {
+  const bob = Math.sin(f * 0.09) * 0.16;
+  let key, keyRot;
+  if (f < HAND_A) {                       // suit holds the key out toward the winner
+    key = [0.45, 2.05 + bob * 0.5, STAGE[1]]; keyRot = -0.35 + Math.sin(f * 0.05) * 0.06;
+  } else if (f < RAISE_A) {               // handover: key travels suit -> winner hands
+    const t = smooth(ramp(f, HAND_A, RAISE_A));
+    key = [lerp(0.45, -0.55, t), 2.05 + Math.sin(t * Math.PI) * 0.55, STAGE[1]];
+    keyRot = lerp(-0.35, 0.1, t);
+  } else {                                // winner raises the key overhead, it sparkles
+    const t = smooth(ramp(f, RAISE_A, RAISE_A + 80));
+    key = [lerp(-0.55, WINNER_POS[0] - 1.05, t), lerp(2.05, 4.35, t) + (t >= 1 ? bob : 0), STAGE[1]];
+    keyRot = lerp(0.1, 0.85, t) + (t >= 1 ? Math.sin(f * 0.07) * 0.08 : 0);
+  }
+  const signOn = smooth(ramp(f, CER_A + 20, CER_A + 80)) * (1 - smooth(ramp(f, TOUR_A - 40, TOUR_A)));
+  const confetti = Math.max(smooth(ramp(f, RAISE_A + 25, RAISE_A + 90)) * (f < TOUR_A ? 1 : 0.35),
+    f >= FIN_A ? 0.55 * smooth(ramp(f, FIN_A, FIN_A + 60)) : 0);
+  return { key, keyRot, keyOn: f < TOUR_A ? 1 : 0, signOn,
+    signY: 6.45 + Math.sin(f * 0.075) * 0.28,   // username floats/bobs above winner's head
+    confetti, raised: smooth(ramp(f, RAISE_A, RAISE_A + 80)) };
+};
+
 const PRESETS = {
   arrival: { az: 118, el: 34, sky: '#c4d6f2', ground: '#9a8262', hemi: 1.12, sun: '#ffe9c4', sunI: 2.45, fog: '#e2d4b4', fogNear: 120, fogFar: 1100,
     skyTop: '#4a90d8', skyHor: '#f0dcb0', sat: 0.95, waterDeep: '#2c6c8c', waterShal: '#5aaec4', glint: '#effaff', vig: 0.2, shadowExt: 46 },
   day: { az: 135, el: 48, sky: '#c4d6f2', ground: '#8a8262', hemi: 1.18, sun: '#fff1dc', sunI: 2.55, fog: '#cadcf0', fogNear: 140, fogFar: 1300,
     skyTop: '#3f80d4', skyHor: '#c3daf2', sat: 1.12, waterDeep: '#2c6c8c', waterShal: '#5aaec4', glint: '#effaff', vig: 0.18, shadowExt: 48 },
-  golden: { az: 62, el: 20, sky: '#b8a8d8', ground: '#8a6a4c', hemi: 1.05, sun: '#ffc27e', sunI: 2.7, fog: '#f0c49a', fogNear: 120, fogFar: 1150,
-    skyTop: '#5a7ac8', skyHor: '#ffc98e', sunDisc: '#fff0c8', sunSize: 0.003, sat: 1.16, gain: '#fff4e4', waterDeep: '#2e5a86', waterShal: '#6ab0c8', glint: '#ffe2a8', vig: 0.22, shadowExt: 48 },
+  // ep.5 fix: softened golden — was a heavy orange wash over sky/sand/fog
+  golden: { az: 62, el: 24, sky: '#c4d2ea', ground: '#8a7c60', hemi: 1.12, sun: '#ffd9a8', sunI: 2.55, fog: '#e2d2b4', fogNear: 160, fogFar: 1300,
+    skyTop: '#5f8fd2', skyHor: '#eed3ac', sunDisc: '#fff0c8', sunSize: 0.003, sat: 1.08, gain: '#fff8ee', waterDeep: '#2e5a86', waterShal: '#6ab0c8', glint: '#ffe2a8', vig: 0.18, shadowExt: 48 },
 };
 export const LIGHTS = PRESETS;
-const LKEYS = [[0,'arrival'],[500,'day'],[2150,'day'],[2380,'golden'],[2519,'golden']];
+const LKEYS = [[0,'day'],[CER_A,'day'],[FIN_A,'day'],[FIN_A + Math.round(DUR.fin * 0.55),'golden'],[TOTAL - 1,'golden']];
 const hexLerp = (a,b,t) => { const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)), pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16));
   return '#'+pa.map((v,i)=>Math.round(lerp(v,pb[i],t)).toString(16).padStart(2,'0')).join(''); };
 export const lightFor = (S, f) => {
@@ -266,7 +317,7 @@ export const lightFor = (S, f) => {
   for (const k of Object.keys(B)) L[k]=typeof B[k]==='number'?lerp(A[k]??B[k],B[k],t):(String(B[k]).startsWith('#')?hexLerp(A[k]||B[k],B[k],t):B[k]);
   return L;
 };
-// ---------- camera: one continuous slow move, stops on each 30 ----------
+// ---------- camera: one continuous slow move, stops on each ~30 ----------
 const stopCam = (s) => {
   const [a, b] = STOPS[s], hs = CITY.houses.slice(a - 1, b);
   const cx = hs.reduce((v,h)=>v+h.x,0)/hs.length, cz = hs.reduce((v,h)=>v+h.z,0)/hs.length;
@@ -276,12 +327,16 @@ const stopCam = (s) => {
   return { pos: [cx - d[0]*dist, hgt, cz - d[1]*dist], look: [cx, 5.2, cz], fov: 72 };
 };
 const KEYS = [
-  { f: 0,    pos: [17, 7.5, 44], look: [-5, 2.5, 6],          fov: 64 },  // planting avenue + fountain
-  { f: 209,  pos: [-18, 8, 42],  look: [5, 2.5, 8],           fov: 64 },
-  { f: 330,  pos: [-118, 27, 2],  look: [STADIUM.x, 3, STADIUM.z], fov: 64 }, // stadium
-  { f: 419,  pos: [-108, 23, 12], look: [STADIUM.x, 3, STADIUM.z], fov: 64 },
-  { f: 540,  pos: [56, 19, 4],   look: [MALL.x, 6, MALL.z],  fov: 62 },  // mall
-  { f: 629,  pos: [48, 16, 14],   look: [MALL.x, 6, MALL.z],  fov: 62 },
+  { f: 0,          pos: [27, 17, 60],  look: [0, 3, -8],            fov: 62 },  // opening wide: fountain + houses in sequence
+  { f: STAD_A,     pos: [12, 11, 46],  look: [-2, 2.5, 4],          fov: 62 },
+  { f: STAD_A + 75, pos: [-112, 24, 4], look: [STADIUM.x, 3, STADIUM.z], fov: 64 }, // stadium still building
+  { f: MALL_A,     pos: [-104, 20, 16], look: [STADIUM.x, 3, STADIUM.z], fov: 64 },
+  { f: MALL_A + 75, pos: [52, 18, 0],  look: [MALL.x, 6, MALL.z],   fov: 62 },  // mall still building
+  { f: CER_A,      pos: [45, 15, 13],  look: [MALL.x, 6, MALL.z],   fov: 62 },
+  { f: CER_A + 105, pos: [0, 5.8, 34], look: [0, 3.4, 10],          fov: 60 },  // ceremony establish: crowd clapping
+  { f: HAND_A - 25, pos: [-4.2, 4.4, 29], look: [0, 3.0, 10.5], fov: 56 },  // push in: golden-key handover close
+  { f: RAISE_A + 70, pos: [5, 5.2, 30], look: [-0.6, 3.3, 10.5], fov: 58 }, // winner raises key, confetti
+  { f: TOUR_A,     pos: [0, 11, 46],   look: [0, 3, 0],             fov: 62 },  // pull back over plaza
 ];
 const mixCam = (A, B, u) => ({ pos: A.pos.map((v,i)=>lerp(v,B.pos[i],u)),
   look: A.look.map((v,i)=>lerp(v,B.look[i],u)), fov: lerp(A.fov, B.fov, u) });
@@ -292,76 +347,117 @@ export const camAt = (f) => {
     for (let i=0;i<KEYS.length-1;i++) if (f>=KEYS[i].f && f<=KEYS[i+1].f) { a=KEYS[i]; b=KEYS[i+1]; break; }
     c = mixCam(a, b, smooth(ramp(f, a.f, b.f)));
   } else if (f < FIN_A) {
-    const s = Math.min(6, Math.floor((f - TOUR_A) / STOP_LEN)), t = (f - TOUR_A) - s * STOP_LEN;
+    const s = Math.min(STOPS.length - 1, Math.floor((f - TOUR_A) / DUR.stop)), t = (f - TOUR_A) - s * DUR.stop;
     const cur = stopCam(s);
-    if (t < 90) { const prev = s === 0 ? KEYS[KEYS.length-1] : stopCam(s - 1);
-      c = mixCam(prev, cur, smooth(t / 90));
+    if (t < 45) { const prev = s === 0 ? KEYS[KEYS.length-1] : stopCam(s - 1);
+      c = mixCam(prev, cur, smooth(t / 45));
     } else { // HOLD: near-still slow drift so names can be read/searched
-      const u = (t - 90) / 150, phi = SECTORS[CITY.houses[STOPS[s][0]-1].sector].phi, tn = sectorTan(phi);
+      const u = (t - 45) / (DUR.stop - 45), phi = SECTORS[CITY.houses[STOPS[s][0]-1].sector].phi, tn = sectorTan(phi);
       c = { pos: [cur.pos[0] + tn[0]*Math.sin(u*Math.PI)*2.2, cur.pos[1] + Math.sin(u*Math.PI)*1.2,
                    cur.pos[2] + tn[1]*Math.sin(u*Math.PI)*2.2], look: cur.look, fov: cur.fov };
     }
   } else {
-    const A = stopCam(6), t = smooth((f - FIN_A) / (TOTAL - 1 - FIN_A));
-    c = mixCam(A, { pos: [0, 145, 325], look: [12, 0, -14], fov: 58 }, t);
+    const A = stopCam(STOPS.length - 1), u = (f - FIN_A) / (TOTAL - 1 - FIN_A), t = smooth(u);
+    // ep.5 fix: closer SW-diagonal finale (was [0,168,368] due south, houses tiny).
+    // Diagonal projected width is narrower, so all 197 + fountain + stadium +
+    // mall stay in frame closer; facades of both sectors face this camera.
+    // Look eases to centre faster than position so the city is centred by f1900.
+    const B = { pos: [-230, 164, 246], look: [32, -13, -34], fov: 58 };
+    c = mixCam(A, B, t);
+    const tl = smooth(Math.min(1, u * 1.7));
+    c.look = A.look.map((v, i) => lerp(v, B.look[i], tl));
   }
   c.shadowAt = c.look; return c;
 };
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 export const dofAt=(f)=>{ const C=camAt(f); return { focus: dist(C.pos,C.look), cinf: 1.1 }; };
-export const worldAt = (f) => ({
+export const worldAt = (f) => {
+  const s = f >= TOUR_A && f < FIN_A ? Math.min(STOPS.length - 1, Math.floor((f - TOUR_A) / DUR.stop)) : -1;
+  const t = s >= 0 ? (f - TOUR_A) - s * DUR.stop : 0;
+  return {
   houses: CITY.houses.map((h)=>{
-    if (f < TOUR_A || f >= FIN_A) return 1;
-    const s = Math.min(6, Math.floor((f - TOUR_A) / STOP_LEN));
+    if (s < 0) return 1;
     const inStop = (k) => h.n >= STOPS[k][0] && h.n <= STOPS[k][1];
-    const t = (f - TOUR_A) - s * STOP_LEN;
-    if (t < 90 && s > 0) { const u = smooth(t/90);
-      return lerp(inStop(s-1) ? 1 : 0.15, inStop(s) ? 1 : 0.15, u); }
-    return inStop(s) ? 1 : 0.15;
+    if (t < 45 && s > 0) { const u = smooth(t/45);
+      return lerp(inStop(s-1) ? 1 : 0.32, inStop(s) ? 1 : 0.32, u); }
+    return inStop(s) ? 1 : 0.32;
   }),
-  gold: CITY.houses.map((h)=> h.founder ? 0.22 : 0),
-  crowns: CITY.houses.map(()=>0),
-  stalls: CITY.stalls.map((s,i)=>smooth(ramp(f,60+i*13,95+i*13))),
-  lamps: CITY.lamps.map((_,i)=>smooth(ramp(f,40+i*8,60+i*8))),
-  fountain: smooth(ramp(f,10,60)),
-  flags: smooth(ramp(f,100,170)),
-  palms: smooth(ramp(f,60,180)),
-  tower: smooth(ramp(f,40,100)),
-  smoke: smooth(ramp(f,150,240)),
-  trees: smooth(ramp(f, 0, 110)),                 // saplings grow while crews plant
-  build: smooth(ramp(f, 170, 540)),                // stadium stands + mall rise, just started
+  gold: CITY.houses.map((h)=> h.n === WINNER_N
+    ? (s === 4 ? 0.95 + 0.1 * Math.sin(f * 0.15) : f >= FIN_A ? 0.7 : f >= CER_A ? 0.45 : 0.1)
+    : h.founder ? 0.22 : 0),
+  crowns: CITY.houses.map((h)=> h.n === WINNER_N && (s === 4 || f >= FIN_A) ? 1.45 : 0),
+  stalls: CITY.stalls.map(()=>1),
+  lamps: CITY.lamps.map(()=>1),
+  fountain: 1,
+  flags: 1,
+  palms: 1,
+  tower: 1,
+  smoke: 1,
+  trees: 1,
+  build: 0.68 + 0.12 * ramp(f, 0, TOTAL),   // stadium + mall still rising, NOT finished
+  ceremony: ceremonyAt(f),
   tumble: null, shutter: 0, f,
-});
-const R=(T,who,o,pos,extra={})=>({key:who+JSON.stringify(o),draw:(p)=>T.romanFront(p,who,o),x:pos[0],y:pos[1]||0,z:pos[2],ground:0,...extra});
+  };
+};
+const R=(T,who,o,pos,extra={})=>({key:(typeof who==='string'?who:who.tunic)+JSON.stringify(o),draw:(p)=>T.romanFront(p,who,o),x:pos[0],y:pos[1]||0,z:pos[2],ground:0,...extra});
 const waveOpts=(f,seed)=>({R:'wave',wv:q(Math.sin(Math.floor(f/3)*0.55+seed),2)});
+const clapOpts=(f,seed)=>({L:'clap',R:'clap',clap:q(0.5+0.5*Math.sin(Math.floor(f/2)*0.62+seed*1.7),2)});
 export const actorsAt=(f,T)=>{
-  const out=[], fq=Math.floor(f/3)*3, tint=f>2380?'#ffe2c8':'#ffffff';
+  const out=[], fq=Math.floor(f/3)*3, tint=f>FIN_A+120?'#ffe2c8':'#ffffff';
   for (const r of RESIDENTS){
     const h=CITY.houses[r.house], id=idle(fq,r.seed), dirx=Math.sin(h.rot), dirz=Math.cos(h.rot);
     const tang=Math.sin(f*0.011+r.seed*1.7)*2.6;
     const x=h.x+dirx*5.2 - dirz*tang, z=h.z+dirz*5.2 + dirx*tang;
     const walking=Math.abs(Math.cos(f*0.011+r.seed*1.7))>0.3;
-    const celebrate=f>2400, featured=!!h.role;
+    const celebrate=f>FIN_A+60, featured=!!h.role;
     const o={seed:r.seed,expr:celebrate?'laugh':(fq+r.seed)%150<60?'grin':'smile',blink:blinkAt(fq,r.seed),
       bob:q(id.bob+(walking?Math.abs(Math.sin(f*0.57+r.seed))*0.05:0),3),tilt:q(id.tilt,1),headTilt:q(id.headTilt,1),
       step:walking?q((f/11+r.seed*0.37)%1,2):0,
       ...(celebrate?{L:'up',R:'up'}:featured?waveOpts(f,r.seed):walking?{L:'hang',R:'hang'}:waveOpts(f,r.seed+40))};
     out.push(R(T,r.who,o,[x,0,z],{s:0.98,tint,order:2}));
   }
-  // cooperation crews from frame 0: planters (digging/watering), stadium men, mall men + girls
+  // construction crews: stadium men + mall men/girls keep building (animated, never still)
   const crews=[];
-  for (let i=0;i<10;i++){ const tr=TREES[i]; crews.push({who:WHO[(i*3)%WHO.length],x:tr.x+(i%2?1.6:-1.6),z:tr.z+0.8,seed:40+i,pose:i%3?'dig':'water'}); }
   for (let i=0;i<12;i++){ const a=i/12*Math.PI*2; crews.push({who:i%2?'workA':'workB',x:STADIUM.x+Math.cos(a)*25,z:STADIUM.z+Math.sin(a)*16,seed:60+i,pose:i%3?'lift':'reach'}); }
   for (let i=0;i<8;i++) crews.push({who:i%2?'workB':'workA',x:MALL.x-14+i*4,z:MALL.z-14,seed:80+i,pose:i%3?'reach':'lift'});
   for (let i=0;i<6;i++) crews.push({who:['sara','lina','nour','salma','dounia','ines'][i],x:MALL.x-10+i*4.2,z:MALL.z-19.5,seed:95+i,pose:'wave'});
   for (const c of crews){
     const id=idle(fq,c.seed), lift=q(0.5+0.5*Math.sin(f*0.09+c.seed),2);
-    const dig = c.pose==='dig' ? q(Math.abs(Math.sin(f*0.16+c.seed)),2) : 0;
     const o={seed:c.seed,expr:'grin',blink:blinkAt(fq,c.seed),
-      bob:q(id.bob+dig*0.09+Math.abs(Math.sin(f*0.12+c.seed))*0.03,3),
-      tilt:q(id.tilt+(c.pose==='dig'?13:c.pose==='reach'?4:0),1),headTilt:q(id.headTilt+(c.pose==='dig'?8:0),1),step:0,lift,
+      bob:q(id.bob+Math.abs(Math.sin(f*0.12+c.seed))*0.03,3),
+      tilt:q(id.tilt+(c.pose==='reach'?4:0),1),headTilt:q(id.headTilt,1),step:0,lift,
       ...(c.pose==='wave'?waveOpts(f,c.seed):c.pose==='lift'?{L:'lift',R:'lift'}:{L:'reach',R:'reach'})};
     out.push(R(T,c.who,o,[c.x,0,c.z],{s:1.28,tint,order:2}));
+  }
+  // ---- CEREMONY cast at the fountain plaza (present from opening, gone for tour) ----
+  if (f < TOUR_A) {
+    const cer = f >= CER_A, raised = f >= RAISE_A, handing = f >= HAND_A && f < RAISE_A;
+    // crowd: two arcs flanking the stage, clapping with real arm motion + bouncing
+    for (let i = 0; i < 28; i++) {
+      const row = Math.floor(i / 14), k = i % 14, side = k % 2 ? 1 : -1;
+      const theta = side * (0.62 + Math.floor(k / 2) / 6 * 2.25);
+      const rad = 8.6 + row * 3.4;
+      const x = STAGE[0] + Math.sin(theta) * rad, z = STAGE[1] + Math.cos(theta) * rad;
+      const seed = 200 + i, id = idle(fq, seed);
+      const bounce = cer ? Math.abs(Math.sin(f * 0.31 + seed)) * (raised ? 0.14 : 0.07) : 0;
+      const o = { seed, expr: raised ? 'laugh' : 'grin', blink: blinkAt(fq, seed),
+        bob: q(id.bob + bounce, 3), tilt: q(id.tilt, 1), headTilt: q(id.headTilt, 1), step: 0,
+        ...(cer ? (i % 7 === 3 && raised ? { L: 'up', R: 'up' } : clapOpts(f, seed)) : waveOpts(f, seed)) };
+      out.push(R(T, WHO[(i * 5) % WHO.length], o, [x, 0, z], { s: 1.16 + row * 0.12, tint, order: 2 }));
+    }
+    // suit man: holds key out, hands it over, then claps
+    { const seed = 301, id = idle(fq, seed);
+      const o = { seed, expr: 'grin', blink: blinkAt(fq, seed), bob: q(id.bob, 3),
+        tilt: q(id.tilt + (handing ? -4 : 0), 1), headTilt: q(id.headTilt, 1), step: 0, lift: 0.35,
+        ...(raised ? clapOpts(f, seed) : { L: 'reach', R: 'hang' }) };
+      out.push(R(T, 'suitman', o, [SUIT_POS[0], 0.35, SUIT_POS[1]], { s: 1.45, tint, order: 3 })); }
+    // WINNER: golden crown + scarf, takes key, raises it overhead
+    { const seed = 302, id = idle(fq, seed);
+      const bounce = raised ? Math.abs(Math.sin(f * 0.28)) * 0.1 : 0;
+      const o = { seed, expr: raised ? 'laugh' : 'grin', blink: blinkAt(fq, seed),
+        bob: q(id.bob + bounce, 3), tilt: q(id.tilt, 1), headTilt: q(id.headTilt, 1), step: 0, lift: 0.4,
+        ...(raised ? { L: 'up', R: 'up' } : handing || cer ? { L: 'hang', R: 'reach' } : waveOpts(f, seed)) };
+      out.push(R(T, 'winner', o, [WINNER_POS[0], 0.35, WINNER_POS[1]], { s: 1.5, tint, order: 3 })); }
   }
   return out;
 };
@@ -371,10 +467,11 @@ export const fxAt=(f,T)=>{
   for (const h of CITY.houses){ const t0=HOUSE_ON[h.i];
     if (f>=t0 && f<t0+26){ const [dx,dz]=doorPos(h,0.7), t=q((f-t0)/26,2);
       out.push(FX('spark'+t,(p)=>T.fxSparkle(p,t),[dx,2.2,dz],1.7)); } }
-  if (f<700) for (let i=0;i<6;i++){ const tr=TREES[i*2], t=((f*0.01+i*0.37)%1);
-    out.push(FX('leaf'+i%2,(p)=>T.fxNote(p,i%2,'#3f7a3a'),[tr.x+Math.sin(t*6+i)*0.5,2.6+t*1.6,tr.z],0.42,{alpha:Math.sin(t*Math.PI)})); }
-  if (f>2400) for (let i=0;i<=7;i++){ const t0=2410+i*12;
-    if (f>=t0 && f<t0+40){ const h=CITY.houses[[0,30,60,99,120,150,180,189][i]], t=q((f-t0)/40,2);
+  // golden sparkles around the key from handover onward
+  if (f >= HAND_A && f < TOUR_A) { const c = ceremonyAt(f), t = q(((f - HAND_A) % 36) / 36, 2);
+    out.push(FX('keyspark'+t,(p)=>T.fxSparkle(p,t,'#ffe98a'),[c.key[0],c.key[1],c.key[2]],2.2)); }
+  if (f>=FIN_A+40) for (let i=0;i<=7;i++){ const t0=FIN_A+50+i*22;
+    if (f>=t0 && f<t0+40){ const h=CITY.houses[[0,30,60,99,133,150,180,196][i]], t=q((f-t0)/40,2);
       out.push(FX('gspark'+t,(p)=>T.fxSparkle(p,t,'#ffe98a'),[h.x,h.h+1.6,h.z],2.4)); } }
   return out;
 };
