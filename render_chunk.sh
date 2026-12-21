@@ -1,26 +1,23 @@
-#!/usr/bin/env bash
-# Episode 5 ceremony: 1965 frames @30fps (65.5s), 20 chunks (last chunk short). $2 ignored.
-set -euo pipefail
-PART=$1; TOTAL_CHUNKS=20; TOTAL_FRAMES=1965
-case "${GITHUB_REF:-}" in refs/heads/output*) echo "output branch, skipping"; mkdir -p out; echo skip > out/skip.txt; exit 0;; esac
-mkdir -p out
-PER=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
-A=$(( PART * PER )); B=$(( A + PER - 1 ))
-[ $B -ge $TOTAL_FRAMES ] && B=$(( TOTAL_FRAMES - 1 ))
-COUNT=$(( B - A + 1 ))
-echo "chunk $PART frames $A-$B"
-node --version; nproc
-npm install --no-audit --no-fund playwright@1.66.0
-npx playwright install --with-deps chromium
-mkdir -p frames
-node render.mjs frames "$A-$B"
-for f in $(seq $A $B); do
-  p=$(printf "frames/f%04d.jpg" $f)
-  if [ ! -s "$p" ] || [ "$(stat -c%s "$p")" -lt 50000 ]; then echo "retry black/missing $f"; rm -f "$p"; node render.mjs frames "$f"; fi
-  [ "$(stat -c%s "$p")" -ge 50000 ] || { echo "STILL BLACK $f"; exit 1; }
-done
-ffmpeg -v error -y -framerate 30 -start_number $A -i frames/f%04d.jpg -frames:v $COUNT \
-  -vf "scale=1080:1920:flags=lanczos" -c:v libx264 -preset medium -crf 12 -pix_fmt yuv420p \
-  "out/chunk-$PART.mp4"
-ffprobe -v error -show_entries format=duration,size -show_entries stream=width,height,r_frame_rate,nb_frames -of compact "out/chunk-$PART.mp4"
-sha256sum "out/chunk-$PART.mp4" > out/sha256.txt
+#!/bin/bash
+set -e
+PART=$1
+# 20 machines: map part -> reel chunk
+case $PART in
+ 0) REEL=reel-01-dna; C=0; N=3;; 1) REEL=reel-01-dna; C=1; N=3;; 2) REEL=reel-01-dna; C=2; N=3;;
+ 3) REEL=reel-02-galileo; C=0; N=3;; 4) REEL=reel-02-galileo; C=1; N=3;; 5) REEL=reel-02-galileo; C=2; N=3;;
+ 6) REEL=reel-03-nuclear; C=0; N=2;; 7) REEL=reel-03-nuclear; C=1; N=2;;
+ 8) REEL=reel-05-xray; C=0; N=2;; 9) REEL=reel-05-xray; C=1; N=2;;
+ 10) REEL=reel-06-heart-transplant; C=0; N=3;; 11) REEL=reel-06-heart-transplant; C=1; N=3;; 12) REEL=reel-06-heart-transplant; C=2; N=3;;
+ 13) REEL=reel-08-sound-barrier; C=0; N=3;; 14) REEL=reel-08-sound-barrier; C=1; N=3;; 15) REEL=reel-08-sound-barrier; C=2; N=3;;
+ 16) REEL=reel-09-hubble; C=0; N=2;; 17) REEL=reel-09-hubble; C=1; N=2;;
+ 18) REEL=reel-10-curie; C=0; N=2;; 19) REEL=reel-10-curie; C=1; N=2;;
+esac
+sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-extra unzip
+pip install -q pillow numpy
+curl -L -o /tmp/inputs.zip "https://muse.ai/files/1532920213240977/1578229587446386/1674o9q9fd9bn0u1v056h98k/inputs.zip"
+cd "$HOME" && unzip -q -o /tmp/inputs.zip
+cd "$HOME/workspace/insta-arabic"
+python3 build_ar.py $REEL chunk $C $N
+mkdir -p "$GITHUB_WORKSPACE/out"
+cp "$HOME/workspace/insta-arabic/$REEL/chunks/chunk$C.mp4" "$GITHUB_WORKSPACE/out/${REEL}-chunk$C.mp4"
+ls -lh "$GITHUB_WORKSPACE/out"
