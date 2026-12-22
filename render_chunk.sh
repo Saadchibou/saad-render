@@ -1,5 +1,7 @@
 #!/bin/bash
-set -e
+set -x
+mkdir -p out
+exec > >(tee out/log.txt) 2>&1
 PART=$1
 REEL=$(cat reel.txt)
 sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-extra unzip > /dev/null
